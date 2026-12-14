@@ -251,17 +251,6 @@ aplicarAjustes(getAjustes());
   .toggle-desc-title{font-size:calc(13px * var(--fs));font-weight:700;color:var(--muted2);}
   .toggle-descuento.activo .toggle-desc-title{color:var(--accent3);}
   .toggle-desc-sub{font-size:calc(10px * var(--fs));color:var(--muted);margin-top:1px;}
-  /* REGLAS DE DESCUENTO ENTRE MESES */
-  .desc-rule{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;}
-  .desc-rule-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
-  .desc-rule-title{font-size:calc(13px * var(--fs));font-weight:700;}
-  .desc-rule-monto{font-size:calc(14px * var(--fs));font-weight:800;color:var(--red);white-space:nowrap;}
-  .desc-rule-sub{font-size:calc(11px * var(--fs));color:var(--muted2);margin-top:4px;line-height:1.4;}
-  .desc-rule-del{background:none;border:none;color:var(--red);font-size:calc(11px * var(--fs));font-weight:700;cursor:pointer;margin-top:8px;padding:0;font-family:-apple-system,sans-serif;}
-  .desc-empty{font-size:calc(12px * var(--fs));color:var(--muted);margin-bottom:6px;}
-  .desc-card-warn{margin-top:8px;background:rgba(244,63,94,0.07);border:1.5px solid rgba(244,63,94,0.25);border-radius:12px;padding:10px 14px;}
-  select.desc-select{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-size:calc(15px * var(--fs));font-weight:600;font-family:-apple-system,sans-serif;padding:10px 12px;outline:none;-webkit-appearance:none;appearance:none;}
-  select.desc-select:focus{border-color:var(--accent);}
   /* FESTIVO */
   .toggle-descuento.festivo.activo{background:rgba(244,63,94,0.1);border-color:rgba(244,63,94,0.4);}
   .toggle-descuento.festivo.activo .toggle-desc-title{color:var(--red);}
@@ -295,8 +284,8 @@ aplicarAjustes(getAjustes());
       <button class="icon-btn" onclick="mostrarVista('historial')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       </button>
-      <button class="icon-btn" onclick="abrirDescuentosModal()" title="Descuentos entre meses">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/></svg>
+      <button class="icon-btn" onclick="abrirContratoModal()" title="Contrato y finiquito">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
       </button>
       <button class="icon-btn" onclick="abrirAjustes()" title="Ajustes">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -423,36 +412,23 @@ aplicarAjustes(getAjustes());
   </div>
 </div>
 
-<!-- DESCUENTOS ENTRE MESES MODAL -->
-<div class="pdf-modal-bg" id="descuentos-modal-bg" onclick="cerrarDescuentosModal(event)">
+<!-- CONTRATO Y FINIQUITO MODAL -->
+<div class="pdf-modal-bg" id="contrato-modal-bg" onclick="cerrarContratoModal(event)">
   <div class="pdf-modal" style="max-height:85vh;overflow-y:auto;">
     <div class="pdf-modal-handle"></div>
-    <h3>📉 Descuentos entre meses</h3>
-    <p>Descontá un % de lo ganado por horas (bruto) de un mes, aplicado al neto de otro mes. Podés crear varias reglas, cada una con su propio %.</p>
-
-    <div id="lista-descuentos"></div>
-
-    <div style="margin-top:14px;padding-top:16px;border-top:1px solid var(--border);">
-      <div class="ff">
-        <label>Mes de origen (de donde sale el %)</label>
-        <div class="form-grid">
-          <select id="desc-origen-mes" class="desc-select"></select>
-          <select id="desc-origen-anio" class="desc-select"></select>
-        </div>
-      </div>
-      <div class="ff" style="margin-top:10px;">
-        <label>Mes destino (se descuenta)</label>
-        <div class="form-grid">
-          <select id="desc-destino-mes" class="desc-select"></select>
-          <select id="desc-destino-anio" class="desc-select"></select>
-        </div>
-      </div>
-      <div class="ff" style="margin-top:10px;">
-        <label>Porcentaje a descontar (%)</label>
-        <input type="number" id="desc-porcentaje" step="0.1" inputmode="decimal" placeholder="Ej: 13.5">
-      </div>
-      <button class="btn-generar" onclick="agregarReglaDescuento()">+ Agregar descuento</button>
+    <h3>📑 Contrato y finiquito</h3>
+    <p>Pon de qué día a qué día es tu contrato. El finiquito de este mes se calcula con los días que trabajaste dentro de esas fechas. Cada mes es independiente.</p>
+    <div class="ff">
+      <label>Inicio del contrato</label>
+      <input type="date" id="ct-ini" class="date-input-big" oninput="previewContrato()">
     </div>
+    <div class="ff" style="margin-top:10px;">
+      <label>Fin del contrato</label>
+      <input type="date" id="ct-fin" class="date-input-big" oninput="previewContrato()">
+    </div>
+    <div class="aj-preview" id="ct-preview" style="margin-top:12px;"></div>
+    <button class="btn-generar" onclick="guardarContrato()">Guardar contrato</button>
+    <button onclick="quitarContrato()" style="width:100%;margin-top:10px;background:none;border:none;color:var(--red);font-size:calc(13px * var(--fs));font-weight:700;padding:10px;font-family:-apple-system,sans-serif;cursor:pointer;">🗑 Quitar contrato de este mes</button>
   </div>
 </div>
 
@@ -507,34 +483,50 @@ function getDatos()    { return JSON.parse(localStorage.getItem(kDatos())  || '[
 function setDatos(d)   { localStorage.setItem(kDatos(), JSON.stringify(d)); }
 function getDatosMes(mes) { return JSON.parse(localStorage.getItem('th_datos_' + mes) || '[]'); }
 
-// ─── DESCUENTOS ENTRE MESES ───
-// Regla: { id, origen:'YYYY-MM', destino:'YYYY-MM', porcentaje }
-// Significa: se toma el % del dinero de "horas extra" del mes ORIGEN,
-// y ese monto se resta del neto del mes DESTINO.
-const kReglasDescuento = 'th_descuentos_reglas';
-function getReglasDescuento() {
-  const raw = JSON.parse(localStorage.getItem(kReglasDescuento) || '[]');
-  const formatoOk = /^\d{4}-(0[1-9]|1[0-2])$/;
-  const limpias = raw.filter(r => formatoOk.test(r.origen) && formatoOk.test(r.destino));
-  if (limpias.length !== raw.length) guardarReglasDescuento(limpias); // auto-limpia reglas con mes inválido (bug del picker nativo)
-  return limpias;
+// ─── CONTRATO Y FINIQUITO (independiente por mes) ───
+// Contrato: { ini:'YYYY-MM-DD', fin:'YYYY-MM-DD' }
+// Indemnización fin de contrato temporal: 12 días/año ≈ bruto de los días trabajados dentro del contrato × 12 / 365
+const kContrato = (m) => 'th_contrato_' + (m || mesActual);
+function getContrato(mes) {
+  try {
+    const c = JSON.parse(localStorage.getItem(kContrato(mes)) || 'null');
+    return (c && c.ini && c.fin) ? c : null;
+  } catch (e) { return null; }
 }
-function guardarReglasDescuento(reglas){ localStorage.setItem(kReglasDescuento, JSON.stringify(reglas)); }
+function setContrato(c) { localStorage.setItem(kContrato(), JSON.stringify(c)); }
+function borrarContrato() { localStorage.removeItem(kContrato()); }
+
+function calcularFiniquito(datos, mes, ctOv) {
+  const ct = ctOv || getContrato(mes);
+  if (!ct) return null;
+  const ini = new Date(ct.ini + 'T00:00:00'), fin = new Date(ct.fin + 'T00:00:00');
+  if (isNaN(ini) || isNaN(fin) || fin < ini) return null;
+  const c = getConfig();
+  // Se suman las horas de TODOS los meses guardados cuyos días caen dentro del contrato (cada fecha cuenta una sola vez)
+  const porDia = new Map();
+  const sumar = (ds, m) => {
+    const fechas = getFechas(m);
+    ds.forEach(e => {
+      const hrs = parsear(e.horas), f = fechas[e.idx];
+      if (hrs <= 0 || !f || f < ini || f > fin) return;
+      porDia.set(fmtDate(f), hrs * precioTipo(c, tipoDiaE(f, e)));
+    });
+  };
+  for (let key in localStorage) {
+    if (!key.startsWith('th_datos_')) continue;
+    const mk = key.replace('th_datos_', '');
+    if (mk === mes) continue;
+    try { sumar(JSON.parse(localStorage.getItem(key) || '[]'), mk); } catch (e) {}
+  }
+  sumar(datos, mes); // el mes que estás viendo manda si hay solapes
+  let bruto = 0;
+  porDia.forEach(v => { bruto += v; });
+  const diasTrab = porDia.size;
+  const indem = bruto * 12 / 365, irpf = indem * (c.rde / 100);
+  return { ini, fin, diasContrato: Math.round((fin - ini) / 86400000) + 1, diasTrab, bruto, indem, irpf, neto: indem - irpf };
+}
 
 function calcularBrutoMes(mes) { return sumarHoras(getDatosMes(mes), mes).bruto; }
-
-function calcularDescuentosMes(mes) {
-  const reglas = getReglasDescuento().filter(r => r.destino === mes);
-  let total = 0;
-  const detalle = [];
-  reglas.forEach(r => {
-    const extrasOrigen = calcularBrutoMes(r.origen);
-    const monto = extrasOrigen * (parsear(r.porcentaje) / 100);
-    total += monto;
-    detalle.push({ id: r.id, origen: r.origen, porcentaje: r.porcentaje, monto });
-  });
-  return { total, detalle };
-}
 
 // ─── FECHA INICIO DEL MES ───
 function getFechaInicio(mes) {
@@ -668,12 +660,13 @@ function ajustarDias(delta) {
 // ─── CALCULAR ───
 function calcular(datos, mes) {
   mes = mes || mesActual;
-  const c = getConfig(), s = sumarHoras(datos, mes), desc = calcularDescuentosMes(mes);
+  const c = getConfig(), s = sumarHoras(datos, mes), fq = calcularFiniquito(datos, mes);
   const rde = s.bruto * (c.rde / 100), segSocial = s.bruto * (c.segsocial / 100);
   return Object.assign({}, s, {
     rde, segSocial, deducciones: rde + segSocial,
-    descuentos: desc.total, descuentosDetalle: desc.detalle,
-    neto: s.bruto - rde - segSocial - desc.total
+    finiquito: fq,
+    netoMes: s.bruto - rde - segSocial,
+    neto: s.bruto - rde - segSocial + (fq ? fq.neto : 0)
   });
 }
 
@@ -686,13 +679,16 @@ function renderResumen(datos) {
     '<div class="r-card"><div class="r-label">Bruto</div><div class="r-val" style="font-size:calc(18px * var(--fs))">' + fmt(r.bruto) + '</div><div class="r-sub">Deduc: <span class="c-red">' + fmt(r.deducciones) + '</span></div></div>' +
     '<div class="r-card"><div class="r-label">Días trabajados</div><div class="r-val" style="font-size:calc(26px * var(--fs))">' + r.dias + '</div><div class="r-sub">de ' + getDias() + ' días</div></div>' +
     '<div class="r-card"><div class="r-label">' + (r.h.fes > 0 ? 'Finde + festivos' : 'Fin de semana') + '</div><div class="r-val c-orange" style="font-size:calc(18px * var(--fs))">' + fmt(r.d.sab + r.d.dom + r.d.fes) + '</div><div class="r-sub">Sáb ' + fmt(r.d.sab) + ' · Dom ' + fmt(r.d.dom) + (r.h.fes > 0 ? ' · Fes ' + fmt(r.d.fes) : '') + '</div></div>' +
-    (r.descuentos > 0 ?
-      '<div class="r-card full" style="border-color:rgba(244,63,94,0.5);padding:11px 13px;"><div class="r-label" style="font-size:calc(9px * var(--fs));margin-bottom:3px;">📉 Descuento entre meses</div><div class="r-val c-red" style="font-size:calc(15px * var(--fs))">−' + fmt(r.descuentos) + '</div><div class="r-sub" style="font-size:calc(10px * var(--fs));margin-top:2px;">' +
-        r.descuentosDetalle.map(function(d) {
-          const [oy, om] = d.origen.split('-').map(Number);
-          return d.porcentaje + '% del bruto de ' + MESES[om-1] + ' ' + oy + ' (-' + fmt(d.monto) + ')';
-        }).join(' · ') + '</div></div>' : '') +
-    '<div class="r-card full"><div class="r-label">💰 Neto a Cobrar</div><div class="r-val c-green" style="font-size:calc(32px * var(--fs));letter-spacing:-1px">' + fmt(r.neto) + '</div><div class="r-sub">RDE ' + c.rde + '%: ' + fmt(r.rde) + ' · Seg.Social ' + c.segsocial + '%: ' + fmt(r.segSocial) + '</div></div>';
+    cardFiniquito(r, c) +
+    '<div class="r-card full"><div class="r-label">💰 Neto a Cobrar</div><div class="r-val c-green" style="font-size:calc(32px * var(--fs));letter-spacing:-1px">' + fmt(r.neto) + '</div><div class="r-sub">RDE ' + c.rde + '%: ' + fmt(r.rde) + ' · Seg.Social ' + c.segsocial + '%: ' + fmt(r.segSocial) + (r.finiquito ? '<br>Incluye finiquito: +' + fmt(r.finiquito.neto) : '') + '</div></div>';
+}
+function cardFiniquito(r, c) {
+  const f = r.finiquito;
+  if (!f) return '';
+  return '<div class="r-card full" style="border-color:rgba(249,115,22,0.5);">' +
+    '<div class="r-label">📑 Finiquito del contrato (sumado al neto)</div>' +
+    '<div class="r-val c-orange" style="font-size:calc(26px * var(--fs))">' + fmt(f.neto) + '</div>' +
+    '<div class="r-sub">Bruto ' + fmt(f.indem) + ' · RDE ' + c.rde + '%: −' + fmt(f.irpf) + '<br>Contrato ' + fmtDisplay(f.ini) + ' → ' + fmtDisplay(f.fin) + ' · ' + f.diasTrab + ' días trabajados</div></div>';
 }
 
 // ─── RENDER DÍAS ───
@@ -915,9 +911,9 @@ function renderHistorial() {
           (r.h.fes > 0 ? row('Festivos (' + fmt(c.dom) + '/h)', r.h.fes.toFixed(1) + 'h → ' + fmt(r.d.fes)) : '') +
           row('Horas totales', r.totalHoras.toFixed(1) + 'h') +
           row('Bruto', fmt(r.bruto)) +
-          (r.descuentos > 0 ? row('Descuento entre meses (' + r.descuentosDetalle.map(d => d.porcentaje + '%').join(', ') + ')', '-' + fmt(r.descuentos), 'c-red') : '') +
           row('RDE (' + c.rde + '%)', '-' + fmt(r.rde), 'c-red') +
           row('Seg. Social (' + c.segsocial + '%)', '-' + fmt(r.segSocial), 'c-red') +
+          (r.finiquito ? row('📑 Finiquito neto incluido (' + fmtDisplay(r.finiquito.ini) + ' → ' + fmtDisplay(r.finiquito.fin) + ')', '+' + fmt(r.finiquito.neto), 'c-orange') : '') +
           row('<b>Neto a cobrar</b>', fmt(r.neto), 'hl') +
         '</div>' +
       '</div>';
@@ -1079,7 +1075,7 @@ async function generarPDF() {
   const cols = completo ? [
     { label:'HORAS', val: r.totalHoras.toFixed(1)+' h', sub: r.dias+' días', color: ACC },
     { label:'BRUTO', val: fmt(r.bruto), sub:'', color: TEXT },
-    { label:'DEDUCCIONES', val: fmt(r.deducciones + r.descuentos), sub:'RDE + SS' + (r.descuentos > 0 ? ' + desc.' : ''), color: ORG },
+    { label:'DEDUCCIONES', val: fmt(r.deducciones), sub:'RDE + SS', color: ORG },
     { label:'NETO A COBRAR', val: fmt(r.neto), sub:'', color: GRN },
   ] : [
     { label:'TOTAL HORAS', val: r.totalHoras.toFixed(1)+' h', sub:'', color: ACC },
@@ -1152,14 +1148,10 @@ async function generarPDF() {
     doc.setTextColor(...GRN); doc.text('Bruto: ' + fmt(r.bruto), 70, y2);
     doc.setTextColor(...MUT); doc.setFontSize(8); doc.text('Neto a cobrar: ' + fmt(r.neto), 130, y2);
   }
-  if (completo && r.descuentos > 0) {
+  if (completo && r.finiquito) {
     y2 += 6;
     doc.setTextColor(...ORG); doc.setFontSize(8);
-    const detalleDesc = r.descuentosDetalle.map(function(d) {
-      const [oy, om] = d.origen.split('-').map(Number);
-      return d.porcentaje + '% de ' + MESES[om-1].slice(0,3) + ' ' + oy;
-    }).join(', ');
-    doc.text('Descuento entre meses: -' + fmt(r.descuentos) + ' (' + detalleDesc + ')', 14, y2);
+    doc.text('Finiquito incluido en el neto: ' + fmt(r.finiquito.neto) + ' · contrato del ' + fmtDisplay(r.finiquito.ini) + ' al ' + fmtDisplay(r.finiquito.fin), 14, y2);
   }
   doc.setFontSize(7); doc.setTextColor(...MUT);
   doc.text('Generado con Mis Horas · ' + new Date().toLocaleDateString('es'), 14, 290);
@@ -1177,90 +1169,39 @@ async function generarPDF() {
   }
 }
 
-// ─── MODAL DESCUENTOS ENTRE MESES ───
-function obtenerAniosDisponibles() {
-  const anios = new Set();
-  const hoy = new Date().getFullYear();
-  for (let y = hoy - 2; y <= hoy + 2; y++) anios.add(y);
-  const [yAct] = mesActual.split('-').map(Number);
-  anios.add(yAct); anios.add(yAct - 1); anios.add(yAct + 1);
-  for (let key in localStorage) {
-    if (key.startsWith('th_datos_')) {
-      const y = parseInt(key.replace('th_datos_','').split('-')[0]);
-      if (!isNaN(y)) anios.add(y);
-    }
-  }
-  return Array.from(anios).sort((a,b) => a - b);
+// ─── MODAL CONTRATO Y FINIQUITO ───
+function abrirContratoModal() {
+  const ct = getContrato(), fechas = getFechas(mesActual);
+  document.getElementById('ct-ini').value = ct ? ct.ini : fmtDate(fechas[0]);
+  document.getElementById('ct-fin').value = ct ? ct.fin : fmtDate(fechas[fechas.length - 1]);
+  previewContrato();
+  document.getElementById('contrato-modal-bg').classList.add('open');
 }
-function poblarSelectMesAnio(selMes, selAnio, mesDefault, anioDefault) {
-  selMes.innerHTML = MESES.map((m, i) => '<option value="' + String(i+1).padStart(2,'0') + '">' + m + '</option>').join('');
-  const anios = obtenerAniosDisponibles();
-  selAnio.innerHTML = anios.map(y => '<option value="' + y + '">' + y + '</option>').join('');
-  selMes.value  = mesDefault;
-  selAnio.value = anioDefault;
+function cerrarContratoModal(e) {
+  if (e && e.target !== document.getElementById('contrato-modal-bg')) return;
+  document.getElementById('contrato-modal-bg').classList.remove('open');
 }
-function abrirDescuentosModal() {
-  const [yAct, mAct] = mesActual.split('-');
-  // Origen: por defecto, el mes anterior al actual
-  const fOrigen = new Date(parseInt(yAct), parseInt(mAct) - 1 - 1, 1);
-  poblarSelectMesAnio(
-    document.getElementById('desc-origen-mes'), document.getElementById('desc-origen-anio'),
-    String(fOrigen.getMonth()+1).padStart(2,'0'), fOrigen.getFullYear()
-  );
-  poblarSelectMesAnio(
-    document.getElementById('desc-destino-mes'), document.getElementById('desc-destino-anio'),
-    mAct, parseInt(yAct)
-  );
-  document.getElementById('desc-porcentaje').value = '';
-  renderReglasDescuento();
-  document.getElementById('descuentos-modal-bg').classList.add('open');
+function previewContrato() {
+  const ini = document.getElementById('ct-ini').value, fin = document.getElementById('ct-fin').value;
+  const el = document.getElementById('ct-preview');
+  if (!ini || !fin) { el.textContent = 'Elige las dos fechas.'; return; }
+  if (fin < ini) { el.textContent = '⚠️ El fin no puede ser antes del inicio.'; return; }
+  const f = calcularFiniquito(getDatos(), mesActual, { ini: ini, fin: fin });
+  if (!f) { el.textContent = 'Fechas no válidas.'; return; }
+  el.innerHTML = 'Contrato de <b>' + f.diasContrato + ' días</b> · ' + f.diasTrab + ' días trabajados (suma todos los meses)<br>' +
+    'Finiquito aprox.: <b>' + fmt(f.neto) + '</b> neto (bruto ' + fmt(f.indem) + ')';
 }
-function cerrarDescuentosModal(e) {
-  if (e && e.target !== document.getElementById('descuentos-modal-bg')) return;
-  document.getElementById('descuentos-modal-bg').classList.remove('open');
-  // Refrescar por si el cambio afecta al mes o historial que se está viendo
+function guardarContrato() {
+  const ini = document.getElementById('ct-ini').value, fin = document.getElementById('ct-fin').value;
+  if (!ini || !fin || fin < ini) { previewContrato(); return; }
+  setContrato({ ini: ini, fin: fin });
+  cerrarContratoModal();
   renderAll();
-  if (document.getElementById('view-historial').classList.contains('active')) renderHistorial();
 }
-function agregarReglaDescuento() {
-  const origen  = document.getElementById('desc-origen-anio').value  + '-' + document.getElementById('desc-origen-mes').value;
-  const destino = document.getElementById('desc-destino-anio').value + '-' + document.getElementById('desc-destino-mes').value;
-  const porcentaje = parsear(document.getElementById('desc-porcentaje').value);
-  const formatoOk = /^\d{4}-(0[1-9]|1[0-2])$/;
-  if (!formatoOk.test(origen) || !formatoOk.test(destino)) { alert('Hubo un problema al leer el mes elegido. Probá de nuevo.'); return; }
-  if (!porcentaje || porcentaje <= 0) { alert('Ingresá un porcentaje válido.'); return; }
-  const reglas = getReglasDescuento();
-  reglas.push({ id: Date.now() + '-' + Math.floor(Math.random()*1000), origen, destino, porcentaje });
-  guardarReglasDescuento(reglas);
-  document.getElementById('desc-porcentaje').value = '';
-  renderReglasDescuento();
-}
-function eliminarReglaDescuento(id) {
-  const reglas = getReglasDescuento().filter(r => r.id !== id);
-  guardarReglasDescuento(reglas);
-  renderReglasDescuento();
-}
-function renderReglasDescuento() {
-  const cont = document.getElementById('lista-descuentos');
-  const reglas = getReglasDescuento();
-  if (!reglas.length) {
-    cont.innerHTML = '<p class="desc-empty">Aún no agregaste ningún descuento.</p>';
-    return;
-  }
-  const ordenadas = reglas.slice().sort((a, b) => b.destino.localeCompare(a.destino));
-  cont.innerHTML = ordenadas.map(function(r) {
-    const monto = calcularBrutoMes(r.origen) * (parsear(r.porcentaje) / 100);
-    const [oy, om] = r.origen.split('-').map(Number);
-    const [dy, dm] = r.destino.split('-').map(Number);
-    return '<div class="desc-rule">' +
-      '<div class="desc-rule-top">' +
-        '<span class="desc-rule-title">' + MESES[om-1] + ' ' + oy + ' → ' + MESES[dm-1] + ' ' + dy + '</span>' +
-        '<span class="desc-rule-monto">-' + fmt(monto) + '</span>' +
-      '</div>' +
-      '<div class="desc-rule-sub">' + r.porcentaje + '% de lo ganado por horas (bruto) de ' + MESES[om-1] + ' ' + oy + ', descontado del neto de ' + MESES[dm-1] + ' ' + dy + '</div>' +
-      '<button class="desc-rule-del" onclick="eliminarReglaDescuento(\'' + r.id + '\')">🗑 Eliminar</button>' +
-    '</div>';
-  }).join('');
+function quitarContrato() {
+  borrarContrato();
+  cerrarContratoModal();
+  renderAll();
 }
 
 // ─── USUARIO AUTOCOMPLETE ───
