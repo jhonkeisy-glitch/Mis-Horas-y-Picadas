@@ -727,7 +727,6 @@ function renderDias(datos) {
       '</div>' +
       '<div class="day-tags">' +
         (entrada && entrada.festivo ? '<span class="tag-festivo">🎉 Festivo</span>' : '') +
-        (entrada && entrada.usuario ? '<span class="tag-usuario">👤 ' + entrada.usuario + '</span>' : '') +
         (hex > 0 ? '<span class="tag pu">' + hex + 'h</span><span class="tag-extras">' + fmt(pagoDia(c, fecha, entrada).total) + '</span>' + (entrada && parsear(entrada.extra) > 0 ? '<span class="tag pu">' + parsear(entrada.extra) + 'h extra</span>' : '') : '') +
         (nota ? '<span class="nota-preview">📝 ' + nota + '</span>' : '') +
       '</div>' +
@@ -779,21 +778,6 @@ function renderDias(datos) {
     extWrap.appendChild(extHdr); extWrap.appendChild(extBody);
     actualizarExtHdr();
 
-    const ffUsuario = document.createElement('div');
-    ffUsuario.className = 'ff-usuario';
-    ffUsuario.innerHTML = '<label>👤 Usuario</label><svg class="user-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-    const inUsuario = document.createElement('input');
-    inUsuario.type = 'text'; inUsuario.id = 'usu-' + idx;
-    inUsuario.placeholder = 'Nombre del usuario...';
-    inUsuario.value = entrada && entrada.usuario ? entrada.usuario : '';
-    inUsuario.autocomplete = 'off';
-    const usuSugs = document.createElement('div');
-    usuSugs.className = 'usuario-sugs';
-    inUsuario.addEventListener('input', () => mostrarSugsUsuario(inUsuario, usuSugs));
-    inUsuario.addEventListener('focus', () => mostrarSugsUsuario(inUsuario, usuSugs));
-    inUsuario.addEventListener('blur', () => setTimeout(() => usuSugs.classList.remove('open'), 200));
-    ffUsuario.appendChild(inUsuario);
-    ffUsuario.appendChild(usuSugs);
 
     // Caja de ganancia del día (horas × precio del tipo de día)
     // Interruptor de día festivo (se cobra como domingo)
@@ -832,7 +816,7 @@ function renderDias(datos) {
     actualizarPay();
 
     grid.appendChild(ffHin); grid.appendChild(ffHout);
-    grid.appendChild(ffHex); grid.appendChild(extWrap); grid.appendChild(ffUsuario);
+    grid.appendChild(ffHex); grid.appendChild(extWrap);
     form.appendChild(grid);
     form.appendChild(tgFes);
     form.appendChild(payBox);
@@ -848,7 +832,7 @@ function renderDias(datos) {
       let datos = getDatos();
       const hv = horasEntre(inHin.value, inHout.value);
       const h = hv !== null ? hv : parsear(inHex.value);
-      const usuario = inUsuario.value.trim();
+      const usuario = entrada && entrada.usuario ? entrada.usuario : ''; // el campo ya no se muestra; se conserva lo antiguo
       datos = datos.filter(x => x.idx !== idx);
       if (h > 0 || inHin.value || inHout.value || notaActual || usuario || esFestivo)
         datos.push({ idx, horas:h, horaEntrada:inHin.value, horaSalida:inHout.value, nota:notaActual, usuario, festivo:esFestivo, extra: Math.min(Math.max(parsear(inExt.value), 0), h) });
@@ -1125,11 +1109,11 @@ async function generarPDF() {
   });
   y2 += 30;
 
-  const COL = { dia:14, fecha:24, usuario:40, entrada:78, salida:94, horas:110,
-                precio: completo ? 124 : null, ganancia: completo ? 142 : null, nota: completo ? 164 : 128 };
+  const COL = { dia:14, fecha:30, entrada:54, salida:76, horas:98,
+                precio: completo ? 118 : null, ganancia: completo ? 138 : null, nota: completo ? 162 : 120 };
   const cabecera = () => {
     doc.setFontSize(6.5); doc.setTextColor(...MUT); doc.setFont('helvetica','bold');
-    [['DÍA','dia'],['FECHA','fecha'],['USUARIO','usuario'],['ENTRADA','entrada'],['SALIDA','salida'],['HORAS','horas']].forEach(([tx, k]) => doc.text(tx, COL[k], y2));
+    [['DÍA','dia'],['FECHA','fecha'],['ENTRADA','entrada'],['SALIDA','salida'],['HORAS','horas']].forEach(([tx, k]) => doc.text(tx, COL[k], y2));
     if (completo) { doc.text('€/H', COL.precio, y2); doc.text('GANANCIA', COL.ganancia, y2); }
     doc.text('NOTA', COL.nota, y2);
     y2 += 4; doc.setDrawColor(...ACC); doc.setLineWidth(0.3); doc.line(14, y2, 196, y2); y2 += 4;
@@ -1139,7 +1123,7 @@ async function generarPDF() {
   fechas.forEach((fecha, idx) => {
     const e = datos.find(x => x.idx === idx) || null;
     const hex = e ? parsear(e.horas) : 0;
-    const nota = e && e.nota ? e.nota : '', usuario = e && e.usuario ? e.usuario : '';
+    const nota = e && e.nota ? e.nota : '';
     const precio = precioTipo(c, tipoDiaE(fecha, e)), tieneAlgo = !!e;
     if (y2 > 272) { doc.addPage(); pagina(); y2 = 14; cabecera(); }
     if (tieneAlgo) { doc.setFillColor(...CARD); doc.rect(14, y2-3, 182, 8, 'F'); }
@@ -1151,8 +1135,6 @@ async function generarPDF() {
     put(DIAS[fecha.getDay()].slice(0,3), COL.dia, rc, tieneAlgo);
     if (e && e.festivo) { doc.setFont('helvetica','bold'); doc.setFontSize(5); doc.setTextColor(244,63,94); doc.text('FEST.', COL.dia, y2+4.6); }
     put(fecha.getDate() + '/' + String(fecha.getMonth()+1).padStart(2,'0'), COL.fecha, rc, tieneAlgo);
-    if (usuario) put(usuario.length > 20 ? usuario.slice(0,20)+'…' : usuario, COL.usuario, ACC, true);
-    else put('-', COL.usuario, MUT, false);
     put((e && e.horaEntrada) || '-', COL.entrada, rc, tieneAlgo);
     put((e && e.horaSalida)  || '-', COL.salida,  rc, tieneAlgo);
     if (hex > 0) put(f1(hex) + 'h', COL.horas, ACC, true); else put('-', COL.horas, MUT, false);
@@ -1160,7 +1142,7 @@ async function generarPDF() {
       put(hex > 0 ? fmt(precio) + (e && parsear(e.extra) > 0 ? '+' : '') : '-', COL.precio, MUT, false);
       if (hex > 0) put(fmt(pagoDia(c, fecha, e).total), COL.ganancia, GRN, true); else put('-', COL.ganancia, MUT, false);
     }
-    if (nota) put(nota.length > 16 ? nota.slice(0,16)+'…' : nota, COL.nota, MUT, false, 6.5);
+    if (nota) { const mx = completo ? 24 : 40; put(nota.length > mx ? nota.slice(0, mx) + '…' : nota, COL.nota, MUT, false, 6.5); }
     y2 += 8;
     doc.setDrawColor(26,29,39); doc.setLineWidth(0.2); doc.line(14, y2-1, 196, y2-1);
   });
