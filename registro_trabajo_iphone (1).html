@@ -389,6 +389,14 @@ aplicarAjustes(getAjustes());
       </div>
       <div class="pdf-check"></div>
     </div>
+    <div class="pdf-opt" id="opt-randstad" onclick="selPdfOpt('randstad')">
+      <div class="pdf-opt-icon">🧾</div>
+      <div class="pdf-opt-info">
+        <h4>Formato Randstad</h4>
+        <p>Hoja de horas como el papel: fecha, entrada, salida, descanso y totales</p>
+      </div>
+      <div class="pdf-check"></div>
+    </div>
     <button class="btn-generar" onclick="generarPDF()">Generar y compartir PDF</button>
   </div>
 </div>
@@ -1066,6 +1074,7 @@ function selPdfOpt(op) {
 }
 
 async function generarPDF() {
+  if (pdfOpcion === 'randstad') return generarPDFRandstad();
   document.getElementById('pdf-modal-bg').classList.remove('open');
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
@@ -1178,6 +1187,72 @@ async function generarPDF() {
   } else {
     const url = URL.createObjectURL(pdfBlob);
     const a   = document.createElement('a');
+    a.href = url; a.download = file.name; a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ─── PDF FORMATO RANDSTAD ───
+async function generarPDFRandstad() {
+  document.getElementById('pdf-modal-bg').classList.remove('open');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const datos = getDatos(), r = calcular(datos), c = getConfig();
+  const [y, m] = mesActual.split('-').map(Number);
+  const fechas = getFechas();
+  const X = 20, W = 170, RH = 5.4;
+  const p2 = (n) => String(n).padStart(2, '0');
+  const fh = (n) => (Math.round(n * 100) / 100).toString().replace('.', ',');
+  doc.setDrawColor(30, 30, 30); doc.setLineWidth(0.3); doc.setTextColor(20, 20, 20);
+  const celda = (x, yy, w, h, txt, bold, size) => {
+    doc.rect(x, yy, w, h);
+    if (txt === undefined || txt === '') return;
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size || 8);
+    doc.text(String(txt), x + w / 2, yy + h / 2 + 1.2, { align: 'center' });
+  };
+  // Logo (texto)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(26); doc.setTextColor(70, 70, 70);
+  doc.text('randstad', 105, 22, { align: 'center' });
+  doc.setTextColor(20, 20, 20);
+  let yy = 28;
+  const Q = W / 4;
+  celda(X, yy, Q, 6.5, 'TRABAJADOR', true); celda(X + Q, yy, W - Q, 6.5, ''); yy += 6.5;
+  celda(X, yy, Q, 6.5, 'CLIENTE', true); celda(X + Q, yy, W - Q, 6.5, 'ACTIBIOS DISTRIBUCIONS 2 S.L.U.', true, 8.5); yy += 6.5;
+  ['FECHA', 'ENTRADA', 'SALIDA', 'DESCANSO'].forEach((t, i) => celda(X + i * Q, yy, Q, 6.5, t, true)); yy += 6.5;
+  // Filas: un renglón por día trabajado
+  const trab = datos.filter(e => parsear(e.horas) > 0 && fechas[e.idx]).sort((a, b) => a.idx - b.idx);
+  const nFilas = Math.max(27, trab.length);
+  for (let i = 0; i < nFilas; i++) {
+    const e = trab[i], f = e ? fechas[e.idx] : null;
+    const tiempos = e && e.horaEntrada && e.horaSalida;
+    celda(X, yy, Q, RH, f ? p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear() : '');
+    celda(X + Q, yy, Q, RH, e ? (e.horaEntrada || '') : '');
+    celda(X + 2 * Q, yy, Q, RH, e ? (e.horaSalida || '') : '');
+    celda(X + 3 * Q, yy, Q, RH, tiempos ? c.descanso + ' min' : '');
+    yy += RH;
+  }
+  // Totales
+  yy += 0;
+  const H = W / 2;
+  celda(X, yy, H, 6, 'HORAS ORDINARIAS', true); celda(X + H, yy, H, 6, 'HORAS SÁBADOS', true); yy += 6;
+  celda(X, yy, H, 8, fh(r.h.sem), true, 10); celda(X + H, yy, H, 8, fh(r.h.sab), true, 10); yy += 8;
+  const T = W / 3;
+  celda(X, yy, T, 6, 'HORAS DOMINGO', true); celda(X + T, yy, T, 6, 'HORAS FESTIVAS', true); celda(X + 2 * T, yy, T, 6, 'HORAS EXTRAS', true); yy += 6;
+  celda(X, yy, T, 8, fh(r.h.dom), true, 10); celda(X + T, yy, T, 8, fh(r.h.fes), true, 10); celda(X + 2 * T, yy, T, 8, fh(r.h.ext), true, 10); yy += 8;
+  // Firmas
+  yy += 4;
+  celda(X, yy, H, 6, 'FIRMA TRABAJADOR', true); celda(X + H, yy, H, 6, 'FIRMA O SELLO EMPRESA', true); yy += 6;
+  celda(X, yy, H, 20, ''); celda(X + H, yy, H, 20, '');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(120, 120, 120);
+  doc.text(MESES[m - 1] + ' ' + y + ' · ' + fmtDisplay(fechas[0]) + ' – ' + fmtDisplay(fechas[fechas.length - 1]), 105, 290, { align: 'center' });
+
+  const pdfBlob = doc.output('blob');
+  const file = new File([pdfBlob], 'Randstad-' + MESES[m - 1] + y + '.pdf', { type: 'application/pdf' });
+  if (navigator.share && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: 'Hoja de horas - ' + MESES[m - 1] + ' ' + y });
+  } else {
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
     a.href = url; a.download = file.name; a.click();
     URL.revokeObjectURL(url);
   }
