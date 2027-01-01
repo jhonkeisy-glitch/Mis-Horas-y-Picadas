@@ -470,6 +470,22 @@ aplicarAjustes(getAjustes());
       <div class="aj-title">Días festivos</div>
       <div class="aj-note">🎉 Abre un día y activa <b>Día festivo</b>. Ese día se paga al mismo precio que el domingo (el valor de «€/h Domingo»).</div>
     </div>
+    <div class="aj-sec">
+      <div class="aj-title">Día turno partido</div>
+      <div class="ff">
+        <label>Elige el día</label>
+        <input type="date" id="tp-fecha">
+      </div>
+      <div class="ff" style="margin-top:10px;">
+        <label>¿Tuviste descanso ese día?</label>
+        <div class="aj-seg c2">
+          <button class="aj-btn" id="tp-desc-si" onclick="selDescansoPartido(true)">Sí</button>
+          <button class="aj-btn" id="tp-desc-no" onclick="selDescansoPartido(false)">No</button>
+        </div>
+      </div>
+      <button class="btn-generar" style="margin-top:10px;" onclick="guardarPartido()">Guardar turno partido</button>
+      <div id="tp-lista"></div>
+    </div>
     <button class="btn-generar" onclick="cerrarAjustes()">Listo</button>
   </div>
 </div>
@@ -590,6 +606,75 @@ function horasEntre(hin, hout) {
   min = Math.max(0, min - getConfig().descanso); // descanso no pagado, se descuenta solo
   return Math.round(min / 60 * 100) / 100;
 }
+// ─── TURNO PARTIDO (se activa por fecha desde Ajustes) ───
+// th_partidos = { 'YYYY-MM-DD': { descanso: true|false } }
+function getPartidos() { try { return JSON.parse(localStorage.getItem('th_partidos') || '{}') || {}; } catch (e) { return {}; } }
+function setPartidos(p) { localStorage.setItem('th_partidos', JSON.stringify(p)); }
+const r2 = (n) => Math.round(n * 100) / 100;
+function minutosTurno(hin, hout) {
+  if (!hin || !hout) return null;
+  const [h1, m1] = hin.split(':').map(Number), [h2, m2] = hout.split(':').map(Number);
+  const min = (h2 * 60 + m2) - (h1 * 60 + m1);
+  return min < 0 ? min + 1440 : min;
+}
+// Horas de cada turno; el descanso se descuenta una sola vez (del primer turno que tenga horas)
+function horasTurnos(e, conDescanso) {
+  const m = [minutosTurno(e.horaEntrada, e.horaSalida), minutosTurno(e.horaEntrada2, e.horaSalida2)];
+  if (m[0] === null && m[1] === null) return null;
+  let desc = conDescanso ? getConfig().descanso : 0;
+  const h = m.map(x => { if (x === null) return 0; const q = Math.min(x, desc); desc -= q; return r2((x - q) / 60); });
+  return { t1: h[0], t2: h[1], total: r2(h[0] + h[1]) };
+}
+// Aplica un cambio al registro guardado de una fecha, en cualquier período
+function actualizarRegistrosFecha(ds, cambio) {
+  const claves = Object.keys(localStorage).filter(k => k.startsWith('th_datos_'));
+  claves.forEach(k => {
+    const mk = k.replace('th_datos_', ''), fechas = getFechas(mk), datos = getDatosMes(mk);
+    let tocado = false;
+    datos.forEach(e => {
+      if (!fechas[e.idx] || fmtDate(fechas[e.idx]) !== ds) return;
+      cambio(e); tocado = true;
+      e.extra = Math.min(parsear(e.extra), parsear(e.horas));
+    });
+    if (tocado) localStorage.setItem(k, JSON.stringify(datos));
+  });
+}
+let tpDescanso = true;
+function selDescansoPartido(v) {
+  tpDescanso = v;
+  document.getElementById('tp-desc-si').classList.toggle('sel', v);
+  document.getElementById('tp-desc-no').classList.toggle('sel', !v);
+}
+function guardarPartido() {
+  const ds = document.getElementById('tp-fecha').value;
+  if (!ds) { alert('Elige un día'); return; }
+  const p = getPartidos();
+  p[ds] = { descanso: tpDescanso };
+  setPartidos(p);
+  actualizarRegistrosFecha(ds, e => { const t = horasTurnos(e, tpDescanso); if (t) e.horas = t.total; });
+  renderPartidos(); renderAll();
+}
+function quitarPartido(ds) {
+  if (!confirm('¿Quitar el turno partido de este día? Si ya anotaste la segunda entrada y salida, se borrarán.')) return;
+  const p = getPartidos();
+  delete p[ds];
+  setPartidos(p);
+  actualizarRegistrosFecha(ds, e => {
+    delete e.horaEntrada2; delete e.horaSalida2;
+    const h = horasEntre(e.horaEntrada, e.horaSalida);
+    if (h !== null) e.horas = h;
+  });
+  renderPartidos(); renderAll();
+}
+function renderPartidos() {
+  const p = getPartidos();
+  document.getElementById('tp-lista').innerHTML = Object.keys(p).sort().reverse().map(ds =>
+    '<div class="aj-preview" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+    '<span>' + fmtDisplay(new Date(ds + 'T00:00:00')) + ' · ' + (p[ds].descanso ? 'con descanso' : 'sin descanso') + '</span>' +
+    '<button onclick="quitarPartido(\'' + ds + '\')" style="background:none;border:none;color:var(--red);font-weight:700;cursor:pointer;">Quitar</button></div>'
+  ).join('');
+}
+
 // Suma de horas y dinero por tipo de día (cada día usa su precio: Lun-Vie / Sábado / Domingo)
 function sumarHoras(datos, mes) {
   const c = getConfig(), fechas = getFechas(mes);
@@ -735,6 +820,7 @@ function renderDias(datos) {
       '</div>' +
       '<div class="day-tags">' +
         (entrada && entrada.festivo ? '<span class="tag-festivo">🎉 Festivo</span>' : '') +
+        (getPartidos()[fmtDate(fecha)] ? '<span class="tag pu">🔀 Partido</span>' : '') +
         (hex > 0 ? '<span class="tag pu">' + hex + 'h</span><span class="tag-extras">' + fmt(pagoDia(c, fecha, entrada).total) + '</span>' + (entrada && parsear(entrada.extra) > 0 ? '<span class="tag pu">' + parsear(entrada.extra) + 'h extra</span>' : '') : '') +
         (nota ? '<span class="nota-preview">📝 ' + nota + '</span>' : '') +
       '</div>' +
@@ -760,10 +846,20 @@ function renderDias(datos) {
     }
 
     const notaActual = nota;
-    const { ff: ffHin,  inp: inHin  } = mkInput('Hora entrada', 'time', 'hin-'  + idx, entrada?.horaEntrada);
-    const { ff: ffHout, inp: inHout } = mkInput('Hora salida',  'time', 'hout-' + idx, entrada?.horaSalida);
+    const partido = getPartidos()[fmtDate(fecha)] || null;
+    const { ff: ffHin2,  inp: inHin2  } = mkInput('Entrada 2', 'time', 'hin2-'  + idx, entrada?.horaEntrada2);
+    const { ff: ffHout2, inp: inHout2 } = mkInput('Salida 2',  'time', 'hout2-' + idx, entrada?.horaSalida2);
+    const { ff: ffHin,  inp: inHin  } = mkInput(partido ? 'Entrada 1' : 'Hora entrada', 'time', 'hin-'  + idx, entrada?.horaEntrada);
+    const { ff: ffHout, inp: inHout } = mkInput(partido ? 'Salida 1' : 'Hora salida',  'time', 'hout-' + idx, entrada?.horaSalida);
     const { ff: ffHex,  inp: inHex  } = mkInput('Horas trabajadas', 'number', 'hex-' + idx, hex > 0 ? hex : '', 'decimal', '0.25');
     ffHex.style.gridColumn = '1/-1';
+    if (partido) inHex.readOnly = true;
+    // Horas según las entradas y salidas (con turno partido suma los dos turnos)
+    function horasDia() {
+      if (!partido) return horasEntre(inHin.value, inHout.value);
+      const t = horasTurnos({ horaEntrada:inHin.value, horaSalida:inHout.value, horaEntrada2:inHin2.value, horaSalida2:inHout2.value }, partido.descanso);
+      return t ? t.total : null;
+    }
     const { ff: ffExt, inp: inExt } = mkInput('Horas extra (a precio sábado)', 'number', 'hxt-' + idx, entrada && parsear(entrada.extra) > 0 ? entrada.extra : '', 'decimal', '0.25');
     ffExt.style.gridColumn = '1/-1';
     // Sección plegable de horas extra (abierta solo si el día ya tiene extras)
@@ -812,18 +908,26 @@ function renderDias(datos) {
     tgFes.addEventListener('click', () => { esFestivo = !esFestivo; actualizarFestivoUI(); actualizarPay(); });
     // Cada vez que cambia entrada/salida, se recalculan las horas
     function autoCalc() {
-      const hv = horasEntre(inHin.value, inHout.value);
+      const hv = horasDia();
       if (hv === null) return;
       inHex.value = hv;
       inHex.style.borderColor = 'var(--accent2)';
       setTimeout(() => inHex.style.borderColor = '', 1500);
       actualizarPay();
     }
-    [inHin, inHout].forEach(i => { i.addEventListener('change', autoCalc); i.addEventListener('input', autoCalc); });
+    [inHin, inHout, inHin2, inHout2].forEach(i => { i.addEventListener('change', autoCalc); i.addEventListener('input', autoCalc); });
     inHex.addEventListener('input', actualizarPay); inExt.addEventListener('input', () => { actualizarPay(); actualizarExtHdr(); });
     actualizarPay();
 
     grid.appendChild(ffHin); grid.appendChild(ffHout);
+    if (partido) {
+      grid.appendChild(ffHin2); grid.appendChild(ffHout2);
+      const aviso = document.createElement('div');
+      aviso.className = 'aj-preview';
+      aviso.style.cssText = 'grid-column:1/-1;margin-top:0;font-size:calc(12px * var(--fs));';
+      aviso.textContent = '🔀 Turno partido · ' + (partido.descanso ? 'con ' + c.descanso + ' min de descanso' : 'sin descanso');
+      grid.appendChild(aviso);
+    }
     grid.appendChild(ffHex); grid.appendChild(extWrap);
     form.appendChild(grid);
     form.appendChild(tgFes);
@@ -838,12 +942,12 @@ function renderDias(datos) {
     btnG.className = 'btn-guardar'; btnG.textContent = 'Guardar';
     btnG.addEventListener('click', () => {
       let datos = getDatos();
-      const hv = horasEntre(inHin.value, inHout.value);
+      const hv = horasDia();
       const h = hv !== null ? hv : parsear(inHex.value);
       const usuario = entrada && entrada.usuario ? entrada.usuario : ''; // el campo ya no se muestra; se conserva lo antiguo
       datos = datos.filter(x => x.idx !== idx);
-      if (h > 0 || inHin.value || inHout.value || notaActual || usuario || esFestivo)
-        datos.push({ idx, horas:h, horaEntrada:inHin.value, horaSalida:inHout.value, nota:notaActual, usuario, festivo:esFestivo, extra: Math.min(Math.max(parsear(inExt.value), 0), h) });
+      if (h > 0 || inHin.value || inHout.value || inHin2.value || inHout2.value || notaActual || usuario || esFestivo)
+        datos.push({ idx, horas:h, horaEntrada:inHin.value, horaSalida:inHout.value, nota:notaActual, usuario, festivo:esFestivo, extra: Math.min(Math.max(parsear(inExt.value), 0), h), ...(partido ? { horaEntrada2:inHin2.value, horaSalida2:inHout2.value } : {}) });
       setDatos(datos);
       toggleDia(idx);
       renderAll();
@@ -997,7 +1101,7 @@ function guardarNota() {
   } else if (nota) {
     datos.push({ idx, horas:0, horaEntrada:'', horaSalida:'', nota });
   }
-  datos = datos.filter(x => parsear(x.horas) > 0 || x.horaEntrada || x.nota || x.usuario || x.festivo);
+  datos = datos.filter(x => parsear(x.horas) > 0 || x.horaEntrada || x.horaEntrada2 || x.nota || x.usuario || x.festivo);
   setDatos(datos);
   document.getElementById('nota-modal-bg').classList.remove('open');
   // Update inline container directly without full re-render
@@ -1015,8 +1119,8 @@ function guardarNota() {
 async function compartirDia(idx, fecha, entrada) {
   const hex  = entrada ? parsear(entrada.horas) : 0;
   const nota = entrada && entrada.nota ? entrada.nota : '';
-  const hin  = entrada && entrada.horaEntrada ? entrada.horaEntrada : '--:--';
-  const hout = entrada && entrada.horaSalida  ? entrada.horaSalida  : '--:--';
+  const hin  = entrada && entrada.horaEntrada ? entrada.horaEntrada + (entrada.horaEntrada2 ? ' / ' + entrada.horaEntrada2 : '') : '--:--';
+  const hout = entrada && entrada.horaSalida  ? entrada.horaSalida + (entrada.horaSalida2 ? ' / ' + entrada.horaSalida2 : '') : '--:--';
   const tipo = tipoDiaE(fecha, entrada), precio = precioTipo(getConfig(), tipo), ganancia = pagoDia(getConfig(), fecha, entrada).total;
 
   const div = document.getElementById('canvas-dia');
@@ -1129,10 +1233,20 @@ async function generarPDF() {
   };
   cabecera();
 
+  const filas = [];
   fechas.forEach((fecha, idx) => {
     const e = datos.find(x => x.idx === idx) || null;
-    const hex = e ? parsear(e.horas) : 0;
-    const nota = e && e.nota ? e.nota : '';
+    const p = getPartidos()[fmtDate(fecha)];
+    const t = e && p ? horasTurnos(e, p.descanso) : null;
+    if (!t || !(e.horaEntrada2 || e.horaSalida2)) { filas.push({ fecha, e }); return; }
+    const total = pagoDia(c, fecha, e).total, g1 = t.total > 0 ? r2(total * t.t1 / t.total) : 0;
+    filas.push({ fecha, e, turno: { hin:e.horaEntrada, hout:e.horaSalida, horas:t.t1, gana:g1, nota:e.nota } });
+    filas.push({ fecha, e, turno: { hin:e.horaEntrada2, hout:e.horaSalida2, horas:t.t2, gana:total - g1, nota:'' } });
+  });
+
+  filas.forEach(({ fecha, e, turno }) => {
+    const hex = turno ? turno.horas : e ? parsear(e.horas) : 0;
+    const nota = turno ? turno.nota || '' : e && e.nota ? e.nota : '';
     const precio = precioTipo(c, tipoDiaE(fecha, e)), tieneAlgo = !!e;
     if (y2 > 272) { doc.addPage(); pagina(); y2 = 14; cabecera(); }
     if (tieneAlgo) { doc.setFillColor(...CARD); doc.rect(14, y2-3, 182, 8, 'F'); }
@@ -1144,12 +1258,12 @@ async function generarPDF() {
     put(DIAS[fecha.getDay()].slice(0,3), COL.dia, rc, tieneAlgo);
     if (e && e.festivo) { doc.setFont('helvetica','bold'); doc.setFontSize(5); doc.setTextColor(244,63,94); doc.text('FEST.', COL.dia, y2+4.6); }
     put(fecha.getDate() + '/' + String(fecha.getMonth()+1).padStart(2,'0'), COL.fecha, rc, tieneAlgo);
-    put((e && e.horaEntrada) || '-', COL.entrada, rc, tieneAlgo);
-    put((e && e.horaSalida)  || '-', COL.salida,  rc, tieneAlgo);
-    if (hex > 0) put(f1(hex) + 'h', COL.horas, ACC, true); else put('-', COL.horas, MUT, false);
+    put((turno ? turno.hin : e && e.horaEntrada) || '-', COL.entrada, rc, tieneAlgo);
+    put((turno ? turno.hout : e && e.horaSalida)  || '-', COL.salida,  rc, tieneAlgo);
+    if (hex > 0) put((turno ? String(hex) : f1(hex)) + 'h', COL.horas, ACC, true); else put('-', COL.horas, MUT, false);
     if (completo) {
       put(hex > 0 ? fmt(precio) + (e && parsear(e.extra) > 0 ? '+' : '') : '-', COL.precio, MUT, false);
-      if (hex > 0) put(fmt(pagoDia(c, fecha, e).total), COL.ganancia, GRN, true); else put('-', COL.ganancia, MUT, false);
+      if (hex > 0) put(fmt(turno ? turno.gana : pagoDia(c, fecha, e).total), COL.ganancia, GRN, true); else put('-', COL.ganancia, MUT, false);
     }
     if (nota) { const mx = completo ? 24 : 40; put(nota.length > mx ? nota.slice(0, mx) + '…' : nota, COL.nota, MUT, false, 6.5); }
     y2 += 8;
@@ -1221,15 +1335,27 @@ async function generarPDFRandstad() {
   ['FECHA', 'ENTRADA', 'SALIDA', 'DESCANSO'].forEach((t, i) => celda(X + i * Q, yy, Q, 6.5, t, true)); yy += 6.5;
   // Filas: un renglón por día trabajado
   const trab = datos.filter(e => parsear(e.horas) > 0 && fechas[e.idx]).sort((a, b) => a.idx - b.idx);
-  const nFilas = Math.max(27, trab.length);
+  const lineas = [];
+  trab.forEach(e => {
+    const p = getPartidos()[fmtDate(fechas[e.idx])];
+    const desc = (v) => v ? c.descanso + ' min' : '0 min';
+    if (p && (e.horaEntrada2 || e.horaSalida2)) {
+      const en1 = !!(e.horaEntrada && e.horaSalida);
+      lineas.push({ idx:e.idx, hin:e.horaEntrada, hout:e.horaSalida, desc: en1 ? desc(p.descanso) : '' });
+      lineas.push({ idx:e.idx, hin:e.horaEntrada2, hout:e.horaSalida2, desc: e.horaEntrada2 && e.horaSalida2 ? desc(p.descanso && !en1) : '' });
+    } else {
+      lineas.push({ idx:e.idx, hin:e.horaEntrada, hout:e.horaSalida, desc: e.horaEntrada && e.horaSalida ? desc(p ? p.descanso : true) : '' });
+    }
+  });
+  const nFilas = Math.max(27, lineas.length);
+  const alto = Math.min(RH, 27 * RH / nFilas + (nFilas > 27 ? 0.9 : 0));
   for (let i = 0; i < nFilas; i++) {
-    const e = trab[i], f = e ? fechas[e.idx] : null;
-    const tiempos = e && e.horaEntrada && e.horaSalida;
-    celda(X, yy, Q, RH, f ? p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear() : '');
-    celda(X + Q, yy, Q, RH, e ? (e.horaEntrada || '') : '');
-    celda(X + 2 * Q, yy, Q, RH, e ? (e.horaSalida || '') : '');
-    celda(X + 3 * Q, yy, Q, RH, tiempos ? c.descanso + ' min' : '');
-    yy += RH;
+    const l = lineas[i], f = l ? fechas[l.idx] : null;
+    celda(X, yy, Q, alto, f ? p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear() : '');
+    celda(X + Q, yy, Q, alto, l ? (l.hin || '') : '');
+    celda(X + 2 * Q, yy, Q, alto, l ? (l.hout || '') : '');
+    celda(X + 3 * Q, yy, Q, alto, l ? l.desc : '');
+    yy += alto;
   }
   // Totales
   yy += 0;
@@ -1351,7 +1477,7 @@ function renderAjustes() {
 }
 function setTema(t) { const a = getAjustes(); a.tema = t; guardarAjustes(a); aplicarAjustes(a); renderAjustes(); }
 function setFs(v)   { const a = getAjustes(); a.fs = v;   guardarAjustes(a); aplicarAjustes(a); renderAjustes(); }
-function abrirAjustes() { renderAjustes(); document.getElementById('ajustes-modal-bg').classList.add('open'); }
+function abrirAjustes() { renderAjustes(); document.getElementById('tp-fecha').value = fmtDate(new Date()); selDescansoPartido(true); renderPartidos(); document.getElementById('ajustes-modal-bg').classList.add('open'); }
 function cerrarAjustes(e) {
   if (e && e.target !== document.getElementById('ajustes-modal-bg')) return;
   document.getElementById('ajustes-modal-bg').classList.remove('open');
